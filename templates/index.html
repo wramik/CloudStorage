@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+
+{% block title %}
+Индекс страничка
+{% endblock %}
+
+{% block body %}
+ <h1 style="margin-left: 13px;">Новости</h1>
+{% for n in news %}
+    <div class="news__outline">
+        <div>
+            <h2>{{ n[0] }}</h2>
+            <p>{{ n[1] }}</p>
+            <small class="news__datetime">{{ n[2] }}</small>
+        </div>
+    </div>
+{% else %}
+    <p>новостей пока нет</p>
+{% endfor %}
+
+
+{% endblock %}

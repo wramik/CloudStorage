@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% set show_header = False %}
+
+{% block body %}
+<div class="container mt-5">
+    <div class="auth__block">
+        <div class="col-md-5">
+
+            <!-- Переключатель -->
+            <div class="auth_button_group" role="group">
+                <button id="loginBtn" class="button__ bw-50">
+                    Вход
+                </button>
+                <button id="registerBtn" class="button__ button__outline bw-50">
+                    Регистрация
+                </button>
+            </div>
+
+            <!-- Карточка -->
+            <div class="auth__card">
+
+                <!-- ВХОД -->
+                <form id="loginForm" method="POST" action="/auth">
+                    <input type="hidden" name="action" value="login">
+
+                    <h4 class="auth__text">Вход</h4>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="auth_email" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Пароль</label>
+                        <input type="password" name="auth_pass" class="form-control" required>
+                    </div>
+
+                    <button class="button__">
+                        Войти
+                    </button>
+                </form>
+
+                <!-- РЕГИСТРАЦИЯ -->
+                <form id="registerForm" method="POST" action="/auth" class="display-none">
+                    <input type="hidden" name="action" value="register">
+
+                    <h4 class="auth__text">Регистрация</h4>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="reg_email" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Пароль</label>
+                        <input type="password" name="reg_pass" class="form-control" required>
+                    </div>
+
+                    <button class="button__">
+                        Зарегистрироваться
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const loginBtn = document.getElementById("loginBtn");
+    const registerBtn = document.getElementById("registerBtn");
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+
+    loginBtn.onclick = () => {
+        loginForm.classList.remove("display-none");
+        registerForm.classList.add("display-none");
+
+        loginBtn.classList.add("button__");
+        loginBtn.classList.remove("button__outline");
+
+        registerBtn.classList.add("button__outline");
+//        registerBtn.classList.remove("button__");
+    };
+
+    registerBtn.onclick = () => {
+        registerForm.classList.remove("display-none");
+        loginForm.classList.add("display-none");
+
+        registerBtn.classList.add("button__");
+        registerBtn.classList.remove("button__outline");
+
+        loginBtn.classList.add("button__outline");
+//        loginBtn.classList.remove("button__");
+    };
+</script>
+{% endblock %}

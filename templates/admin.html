@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block body %}
+<h1 style="margin-left: 10px;">Админ панель</h1>
+
+<table class="table">
+    <thead>
+    <tr>
+        <th>Email</th>
+        <th>Роль</th>
+        <th>Действия</th>
+    </tr>
+    </thead>
+    <tbody>
+        {% for u in users %}
+            <tr>
+                <td>{{ u[0] }}</td>
+                <td>{{ u[1] }}</td>
+                <td>
+                    <a href="/admin/delete/{{ u[0] }}" class="button__red">Удалить</a>
+                    {% if u[1] == 'user' %}
+                        <a href="/admin/make_admin/{{ u[0] }}" class="button__">Сделать админом</a>
+                    {% endif %}
+                    {% if u[1] == 'admin' %}
+                    <a href="/admin/make_user/{{ u[0] }}" class="button__">Сделать пользователем</a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h1 style="margin-left: 10px;">Добавить запись</h1>
+<div class="news__addn">
+<form
+        hx-post="/addnews"
+        hx-target="#news-select"
+        hx-swap="outerHTML">
+    <div>
+        <input type="text" name="title" placeholder="Введите заголовок" required class="form-control">
+    </div>
+    <div>
+        <input type="text" name="text" placeholder="Введите текст" required class="form-control">
+    </div>
+    <button type="submit" class="button__">Добавить</button>
+</form>
+</div>
+
+
+<h1 style="margin-left: 10px;">Удалить запись</h1>
+<div class="news__addn">
+    <form
+            hx-post="/removenews"
+        hx-target="#news-select"
+        hx-swap="outerHTML">
+        <div>
+            {% include "admin/_news_select.html" %}
+        </div>
+
+    <button type="submit" class="button__red">Удалить</button>
+</form>
+</div>
+
+
+{% endblock %}
