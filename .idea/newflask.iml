@@ -5,7 +5,7 @@
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/.venvv" />
     </content>
-    <orderEntry type="jdk" jdkName="Python 3.14 (diplom)" jdkType="Python SDK" />
+    <orderEntry type="jdk" jdkName="Python 3.14 (CloudStorage)" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>
 </module>

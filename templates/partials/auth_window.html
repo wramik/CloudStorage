@@ -1,0 +1,35 @@
+
+<div class="authorization" id="authorization">
+
+    <div id="selector" class="selector">
+      <span id="selector-login" class="active" data-target="login__">Логин</span>
+      <span id="selector-reg" data-target="register__">Регистрация</span>
+      <div class="underline"></div>
+    </div>
+
+    <div class="authForm" id="login__">
+      <h2>Логин</h2>
+      <form hx-post="/auth_new" hx-target="#app" hx-swap="innerHTML" hx-push-url="true">
+        <input type="email" name="email" placeholder="Email" class="input_all" required>
+        <input type="password" name="password" placeholder="Пароль" class="input_all" required>
+        <input type="hidden" name="action" value="auth">
+        <button type="submit">Войти</button>
+      </form>
+    </div>
+
+    <div class="authForm" id="register__" style="display: none;">
+      <h2>Регистрация</h2>
+      <form hx-post="/auth_new" hx-target="#app" hx-swap="innerHTML" hx-push-url="true">
+        <input type="email" name="email" placeholder="Email" class="input_all" required>
+        <input type="password" name="password" placeholder="Пароль" class="input_all" required>
+        <input type="hidden" name="action" value="reg">
+        <button type="submit">Зарегистрироваться</button>
+      </form>
+    </div>
+
+    <span class="span_getback"
+          hx-get="/"
+          hx-target="#app"
+          hx-swap="outerHTML"
+          hx-push-url="true">Вернуться назад</span>
+</div>

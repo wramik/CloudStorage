@@ -1,0 +1,18 @@
+<div class="profile-page">
+    <h1>Учетная запись</h1>
+    <div class="user-card">
+            <p>Email: {{ email }}</p>
+    <span hx-post="/logout"
+          hx-target="#app"
+          hx-swap="outerHTML"
+          hx-push-url="/"
+            style="cursor: pointer;">Выход</span>
+    </div>
+
+</div>
+
+<style>
+    /* Стили только для профиля, чтобы не мешали файлам */
+    .profile-page { padding: 40px; text-align: center; }
+    .user-card { border: 1px solid #ccc; padding: 20px; display: inline-block; }
+</style>

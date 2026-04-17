@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--  <title>Личный кабинет</title>-->
+</head>
+<body>
+<div class="panel__">
+    <div class="navigation__">
+        <span hx-get="/storage"
+        hx-target="#main-display"
+        hx-push-url="/panel">Хранилище</span>
+<!--        TODO: FIX HX-REQUEST-->
+
+        <span hx-get="/profile"
+        hx-target="#main-display"
+        hx-push-url="/profile">Учетная запись</span>
+        <span>Админ-панель</span>
+    </div>
+    <div class="content-wrapper" id="main-display">
+        {% if view == "profile" %}
+            {% include "partials/user_profile.html" %}
+        {% else %}
+            {% include "partials/storage.html" %}
+        {% endif %}
+    </div>
+</div>
+</body>
+<script>
+
+      document.addEventListener('toggle', function (event) {
+    if (event.target.tagName !== 'DETAILS') return;
+
+    const content = event.target.querySelector('.content-list');
+    if (event.target.open) {
+        // При каждом открытии запускаем анимацию заново
+        content.style.animation = 'none';
+        content.offsetHeight; // Магия: заставляем браузер "перерисовать" элемент
+        content.style.animation = 'slideDown 0.1s ease-out forwards';
+    }
+}, true);
+// 1. Обработка клика (делегирование)
+document.addEventListener('click', function (e) {
+    const zone = e.target.closest('#drop-zone');
+    if (zone) {
+        document.getElementById('file-input').click();
+    }
+});
+
+// 2. Обработка перетаскивания (делегирование)
+document.addEventListener('dragover', function (e) {
+    const zone = e.target.closest('#drop-zone');
+    if (zone) {
+        e.preventDefault();
+        zone.classList.add('dragover');
+    }
+});
+
+document.addEventListener('dragleave', function (e) {
+    const zone = e.target.closest('#drop-zone');
+    if (zone) zone.classList.remove('dragover');
+});
+
+document.addEventListener('drop', function (e) {
+    const zone = e.target.closest('#drop-zone');
+    if (zone) {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        const fileInput = document.getElementById('file-input');
+        if (e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            // Генерируем событие 'change', чтобы HTMX его увидел
+            fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+});
+</script>
+</html>

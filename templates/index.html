@@ -1,23 +1,114 @@
-{% extends 'base.html' %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Главная</title>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"></script>
+  <link rel="stylesheet" href="static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=SN+Pro:ital,wght@0,200..900;1,200..900&display=swap" rel="stylesheet">
+</head>
+<body>
 
+<div class="wrapper" id="app">
 
-{% block title %}
-Индекс страничка
-{% endblock %}
+  {% if authorized or session.get('user') %}
+    {% include "partials/panel_block.html" %}
+  {% elif show_auth %}
+    {% include "partials/auth_window.html" %}
+    {% else %}
+    <div class="content" id="content">
 
-{% block body %}
- <h1 style="margin-left: 13px;">Новости</h1>
-{% for n in news %}
-    <div class="news__outline">
-        <div>
-            <h2>{{ n[0] }}</h2>
-            <p>{{ n[1] }}</p>
-            <small class="news__datetime">{{ n[2] }}</small>
+        <!-- ЛЕВАЯ ЧАСТЬ -->
+        <div class="text">
+          <h1>Облачное хранилище имени А.А. Потехина</h1>
+          <p>
+            Простое и удобное облачное хранилище для загрузки,
+            хранения и управления файлами. Доступ из любого места.
+          </p>
+          <button class="button__login"
+                hx-get="/auth_window"
+                hx-target="#app"
+                hx-swap="innerHTML"
+                hx-push-url="true"
+                hx-on::after-swap="initializeAuthTabs()">
+          Приступить к работе
+        </button>
         </div>
+
+        <!-- ПРАВАЯ ЧАСТЬ -->
+        <div class="logo"
+        hx-get="/index_logo"
+        hx-trigger="every 5s"
+        hx-swap="innerHTML">
+          <img src="static/img/index_page/img1.svg" alt="Logo">
+        </div>
+
     </div>
-{% else %}
-    <p>новостей пока нет</p>
-{% endfor %}
+  {% endif %}
+</div>
+</body>
 
+<script>
+function initializeAuthTabs() {
+    const selector = document.querySelector(".selector");
+    if (!selector) return;   // если мы не на странице авторизации — ничего не делаем
 
-{% endblock %}
+    const underline = selector.querySelector(".underline");
+    const spans = selector.querySelectorAll("span");
+    let active = selector.querySelector(".active");
+
+    function moveUnderline(targetSpan) {
+        const rect = targetSpan.getBoundingClientRect();
+        const parentRect = selector.getBoundingClientRect();
+        underline.style.width = (rect.width / 2) + "px";
+        underline.style.left = (rect.left - parentRect.left + rect.width / 2) + "px";
+    }
+
+    moveUnderline(active);
+
+    // Удаляем старые обработчики (на случай повторной инициализации)
+    spans.forEach(span => {
+        span.replaceWith(span.cloneNode(true)); // чистим старые listeners
+    });
+
+    // Добавляем новые
+    const freshSpans = selector.querySelectorAll("span");
+    let freshActive = selector.querySelector(".active");
+
+    freshSpans.forEach(span => {
+        span.addEventListener("click", () => {
+            if (span === freshActive) return;
+
+            freshActive.classList.remove("active");
+            span.classList.add("active");
+            freshActive = span;
+
+            moveUnderline(span);
+
+            document.querySelectorAll(".authForm").forEach(block => {
+                block.style.display = "none";
+            });
+            const target = document.getElementById(span.dataset.target);
+            if (target) target.style.display = "flex";
+        });
+    });
+}
+
+// Слушаем ВСЕ свапы в #app и запускаем табы, если нужно
+document.body.addEventListener("htmx:afterSwap", function(evt) {
+    if (evt.detail.target.id === "app") {
+        initializeAuthTabs();
+    }
+});
+
+document.addEventListener("DOMContentLoaded", function() {
+    // Если на странице есть блок авторизации — запускаем табы
+    if (document.getElementById('authorization')) {
+        initializeAuthTabs();
+    }
+});
+
+</script>
+</html>

@@ -1,0 +1,21 @@
+<div class="overlay">
+    <div class="card">
+
+        <div class="file">
+            {% if mimetype.startswith("image/") %}
+                <img src="{{ url_for('preview', filename=file.filename) }}" alt="">
+            {% elif mimetype.startswith("video/") %}
+                <video src=""></video>
+            {% endif %}
+        </div>
+
+        <div class="info">
+            {{ file.filename }}
+            <br>
+            {{ file.filesize }} Bytes
+            <br>
+            {{ file.uploaded_at }}
+        </div>
+
+    </div>
+</div>
