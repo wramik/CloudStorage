@@ -1,4 +1,5 @@
 import base64
+import email
 import io
 import mimetypes
 import tempfile
@@ -23,88 +24,6 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///users.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
-
-
-
-
-
-# @app.route("/admin")
-# def admin():
-#     if "user" not in session:
-#         return redirect("/auth")
-#
-#     if session.get("role") != "admin":
-#         return "Доступ запрещен", 403
-#
-#     conn = get_db()
-#     cur = conn.cursor()
-#     cur.execute("SELECT email, role FROM users")
-#     users = cur.fetchall()
-#
-#     cur.execute("SELECT id, title FROM news")
-#     news = cur.fetchall()
-#     conn.close()
-#
-#     return render_template("admin.html", users=users, news=news)
-#
-#
-# @app.route("/admin/delete/<email>")
-# def admin_delete_user(email):
-#     if session.get("role") != "admin":
-#         return "Доступ запрещен", 403
-#
-#     conn = get_db()
-#     cur = conn.cursor()
-#     cur.execute("DELETE FROM users WHERE email = ?", (email,))
-#     conn.commit()
-#     conn.close()
-#
-#     return redirect("/admin")
-#
-#
-# @app.route("/admin/make_admin/<email>")
-# def admin_make_admin(email):
-#     if session.get("role") != "admin":
-#         return "Доступ запрещен", 403
-#
-#     conn = get_db()
-#     cur = conn.cursor()
-#     cur.execute("UPDATE users SET role='admin' WHERE email = ?", (email,))
-#     conn.commit()
-#     conn.close()
-#     return redirect("/admin")
-#
-#
-# @app.route("/admin/make_user/<email>")
-# def admin_make_user(email):
-#     if session.get("role") != "admin":
-#         return "Access restricted", 403
-#
-#     conn = get_db()
-#     cur = conn.cursor()
-#     cur.execute("UPDATE users SET role='user' WHERE email = ?", (email,))
-#     conn.commit()
-#     conn.close()
-#     return redirect("/admin")
-#
-#
-# @app.route("/profile/change_password", methods=["GET", "POST"])
-# def change_password():
-#     if "user" not in session:
-#         return redirect("/auth")
-#     if request.method == "POST":
-#         email = session["user"]
-#         new_password = request.form.get("new_password", "")
-#         hashed = generate_password_hash(new_password)
-#         conn = get_db()
-#         cur = conn.cursor()
-#         cur.execute("UPDATE users SET password = ? WHERE email = ?", (hashed, email))
-#         conn.commit()
-#         conn.close()
-#         flash("Пароль успешно изменен", "success")
-#         return render_template("profile.html")
-
-
 
 def getdata(email, folder_id=None):
 
@@ -145,6 +64,15 @@ def storage_limit(user):
         "percent": min(round(percent, 2), 100),
     }
 
+
+@app.template_filter('filesize')
+def format_filesize(size):
+    for unit in ['B', 'KB', 'MB', 'GB']:
+        if size < 1024:
+            return f"{size:.2f} {unit}"
+        size /= 1024
+    return f"{size:.2f} TB"
+
 @app.route("/")
 def index():
     if "user" in session:
@@ -158,7 +86,6 @@ def index():
 images = ["static/img/index_page/img1.svg", "static/img/index_page/img2.svg", "static/img/index_page/img3.svg", "static/img/index_page/img4.svg", "static/img/index_page/img5.svg"]
 index1 = 0
 
-# TODO: mig on js
 
 @app.route("/index_logo")
 def index_logo():
@@ -176,7 +103,6 @@ def auth_new():
     if not email or not password:
         return "<div style='color:red; padding:20px;'>Заполните все поля</div>"
 
-    # ==================== ЛОГИН ====================
     if action == "auth":
 
         user = User.query.filter_by(email=email).first()
@@ -191,11 +117,11 @@ def auth_new():
 
             os.makedirs(f"user_data/{user.email}", exist_ok=True)
             files_list = getdata(user.email)
-            response = make_response(render_template("partials/panel_block.html", email=user.email, files=files_list))
+            user = User.query.filter_by(email=session["user"]).first()
+            response = make_response(render_template("partials/panel_block.html", email=user.email, files=files_list, user=user))
             response.headers["HX-Push-Url"] = "/panel"
             return response
 
-        # Ошибка логина
         return """
         <div class="authorization" style="color:red;">
             <h2>Неверный email или пароль</h2>
@@ -209,7 +135,6 @@ def auth_new():
         </div>
         """
 
-    # ==================== РЕГИСТРАЦИЯ ====================
     elif action == "reg":
         if len(password) < 6 or "@" not in email:
             return """
@@ -263,7 +188,10 @@ def auth_new():
         os.makedirs(f"user_data/{email}", exist_ok=True)
 
         files_list = getdata(email)
-        response = make_response(render_template("partials/panel_block.html", email=email, files=files_list))
+
+        user = User.query.filter_by(email=session["user"]).first()
+        response = make_response(
+        render_template("partials/panel_block.html", email=user.email, files=files_list, user=user))
         response.headers["HX-Push-Url"] = "/panel"
         return response
 
@@ -272,7 +200,8 @@ def auth_new():
 @app.route("/auth_window")
 def auth_window():
     if "user" in session:
-        response = make_response(render_template("partials/panel_block.html", email=session["user"]))
+        user = User.query.filter_by(email=session["user"]).first()
+        response = make_response(render_template("partials/panel_block.html", email=session["user"],user=user))
         response.headers["HX-Push-Url"] = "/panel"
         return response
 
@@ -305,13 +234,14 @@ def panel():
 
     os.makedirs(os.path.join("user_data", email), exist_ok=True)
 
+    user = User.query.filter_by(email=session["user"]).first()
 
     files_list=getdata(email, folder_id)
 
     if request.headers.get("HX-Request"):
-        return render_template("partials/panel_block.html", email=email, files=files_list, current_folder=folder_id)
+        return render_template("partials/panel_block.html", email=email, files=files_list, current_folder=folder_id, user=user)
 
-    return render_template("index.html", authorized=True, email=email, files=files_list, current_folder=folder_id)
+    return render_template("index.html", authorized=True, email=email, files=files_list, current_folder=folder_id, user=user, view="strorage")
 
 
 @app.route("/storage")
@@ -322,21 +252,27 @@ def storage():
     email = session["user"]
     folder_id = request.args.get("folder_id")
 
-    session["current_folder"] = folder_id
+    folder_name = "Главная"
+    if folder_id == "None" or not folder_id:
+        folder_id = None
 
+    session["current_folder"] = folder_id
     files_list = getdata(email, folder_id)
 
-    print(f"DEBUG: Rendering storage with folder_id: {folder_id}")
+    if folder_id:
+        folder = Folder.query.get(folder_id)
+        folder_name = folder.name if folder else "Папка"
 
     target = request.headers.get("HX-target")
     if request.headers.get("HX-Request"):
         if target == "dynamic-files":
-            return render_template("partials/files_list.html", files=files_list, current_folder=folder_id)
+            response = make_response(render_template("partials/files_list.html", files=files_list, current_folder=folder_id, folder_name=folder_name))
+            return response
 
         if target == "main-display":
-            return render_template("partials/storage.html", files=files_list, current_folder=folder_id)
+            return render_template("partials/storage.html", files=files_list, current_folder=folder_id, folder_name=folder_name)
 
-    return render_template("partials/storage.html", files=files_list, current_folder=folder_id)
+    return render_template("partials/storage.html", files=files_list, current_folder=folder_id, folder_name=folder_name)
 
 @app.route("/get_storage")
 def get_storage():
@@ -352,31 +288,63 @@ def get_storage():
 
 @app.route("/file/<id>")
 def file(id):
+
+    if "user" not in session:
+        return redirect("/")
+
+    email = session["user"]
+    file_record = File.query.filter_by(id=id, user_email=email).first()
+
+    if file_record is None:
+        return "Доступ запрещен", 403
+
+    mime_type, _ = mimetypes.guess_type(file_record.filename)
+    mime_type = mime_type or "application/octet-system"
+
+    user_dir = os.path.join("user_data", email)
+    path = os.path.join(user_dir, file_record.filename)
+
+    with open(path, "rb") as f:
+        encrypted_data = f.read()
+        try:
+            fernet = Fernet(session["user_key"].encode())
+            decrypted_data = fernet.decrypt(encrypted_data)
+        except Exception as e:
+            return f"Ошибка: {e}", 400
+
+    if request.headers.get("HX-Request"):
+        return render_template("partials/file_info.html", file=file_record, mimetype=mime_type)
+
+    return send_file(io.BytesIO(decrypted_data), mimetype=mime_type)
+
+
+@app.route("/search-form")
+def search_form():
+    if "user" not in session:
+        return redirect("/")
+
+    return render_template("partials/search_row.html")
+
+@app.route("/search")
+def search():
     if "user" not in session:
         return redirect("/")
 
     email = session["user"]
 
-    f = File.query.filter_by(id=id, user_email=email).first()
+    query = request.args.get("search", "").lower()
 
-    mime_type, _ = mimetypes.guess_type(f.filename)
+    all_items = getdata(email)
 
-    if not mime_type:
-        mime_type = "application/octet-stream"
+    if query:
+        filtered_files = [
+            item for item in all_items
+            if query in item.get("filename", "").lower() or query in item.get("name", "").lower()
+        ]
+    else:
+        filtered_files = all_items
 
-    if f is None:
-        return "Доступ запрещен", 403
-
-    print(f.id)
-    print(id)
-
-    if request.headers.get("HX-Request"):
-        response = make_response(render_template("partials/file_info.html", email=email, file=f, mimetype=mime_type))
-        response.headers["HX-Push-Url"] = "/panel"
-        return response
-
-    return redirect("/")
-
+    return render_template("partials/files_list.html", files=filtered_files)
 
 @app.route("/create_folder", methods=["POST"])
 def create_folder():
@@ -395,6 +363,42 @@ def create_folder():
 
     return render_template("partials/files_list.html", files=files_list, current_folder=parent_id)
 
+@app.route("/delete_folder/<id>", methods=["POST"])
+def delete_folder(id):
+    if "user" not in session:
+        return redirect("/")
+
+
+    email=session["user"]
+    parent_id = session.get("current_folder")
+    folder = Folder.query.filter_by(id=id, user_email=email).first()
+
+    if folder:
+        files = File.query.filter_by(folder_id=id, user_email=email).all()
+        for file in files:
+            file.folder_id = None
+
+
+    db.session.delete(folder)
+    db.session.commit()
+
+    files_list = getdata(email, parent_id)
+
+    return render_template("partials/files_list.html", files=files_list, current_folder=parent_id)
+
+
+
+@app.route("/get_folder_id/<id>", methods=["POST"])
+def get_folder_id(id):
+    folder = Folder.query.get_or_404(id)
+    return f"""
+                <form hx-post="/rename_folder/{id}" hx-target="#dynamic-files" class="rename_form">
+                <input type="text" name="folder_name" placeholder="Введите новое название" value="{folder.name}" required>
+                <button type="submit">Применить</button>
+                <button type="button" onclick="close_rename_modal()">отмена</button>
+                </form>
+            """
+
 @app.route("/rename_folder/<id>", methods=["POST"])
 def rename_folder(id):
     if "user" not in session:
@@ -402,8 +406,14 @@ def rename_folder(id):
 
     parent_id = session.get("current_folder")
     email = session["user"]
-#     TODO: complete function
 
+    active_folder = Folder.query.filter_by(id=id, user_email=email).first()
+    active_folder.name = request.form.get("folder_name")
+    db.session.commit()
+
+    files_list = getdata(email,parent_id)
+
+    return render_template("partials/files_list.html", files=files_list, current_folder=parent_id)
 
 
 @app.route("/go_back")
@@ -416,23 +426,87 @@ def go_back():
     else:
         new_folder = None
 
+    if new_folder:
+        parent_folder = Folder.query.get(new_folder)
+        folder_name = parent_folder.name if parent_folder else "Папка"
+    else:
+        folder_name = "Главная"
+
     session["current_folder"] = new_folder
     files = getdata(session["user"], new_folder)
 
-    return render_template("partials/files_list.html", files=files, current_folder=new_folder)
+    return render_template("partials/files_list.html", files=files, current_folder=new_folder, folder_name=folder_name)
 
 @app.route("/profile")
 def profile():
     if "user" not in session:
         return redirect("/")
 
-    email=session["user"]
+    user = User.query.filter_by(email=session["user"]).first()
 
     if request.headers.get("HX-Request"):
-        return render_template("partials/user_profile.html", email=email)
+        return render_template("partials/user_profile.html", user=user)
 
-    return render_template("index.html", authorized=True, email=email, view="profile")
+    return render_template("index.html", authorized=True, user=user, view="profile")
 
+
+@app.route("/admin_panel")
+def admin_panel():
+    if "user" not in session:
+        return "В доступе отказано", 500
+
+    user = User.query.filter_by(email=session["user"]).first()
+
+    if not user or user.role != "admin":
+        if request.headers.get("HX-Request"):
+            response = make_response("", 200)
+            response.headers["HX-Redirect"] = "/"
+            return response
+        return redirect("/")
+
+    all_users = User.query.all()
+
+    if request.headers.get("HX-Request"):
+        return render_template("partials/apanel.html", user=user, all_users=all_users)
+
+    return render_template("index.html", user=user, view="apanel", all_users=all_users)
+
+
+
+@app.route("/make_admin/<id>", methods=["POST"])
+def make_admin(id):
+    user = User.query.filter_by(id=id).first()
+    user.role = "admin"
+
+    db.session.commit()
+    return render_template("partials/users_table.html", u=user)
+
+@app.route("/make_user/<id>", methods=["POST"])
+def make_user(id):
+    user = User.query.filter_by(id=id).first()
+    user.role = "user"
+
+    db.session.commit()
+    return render_template("partials/users_table.html", u=user)
+
+@app.route("/delete_user/<id>", methods=["DELETE"])
+def delete_user(id):
+    if "user" not in session:
+        return redirect("/")
+
+    is_admin = User.query.filter_by(email=session["user"]).first()
+
+    if not is_admin or is_admin.role != "admin":
+        if request.headers.get("HX-Request"):
+            response = make_response("", 200)
+            response.headers["HX-Redirect"] = "/"
+            return response
+
+    user = User.query.filter_by(id=id).first()
+    db.session.delete(user)
+    db.session.commit()
+
+    return "", 200
 
 @app.route("/upload", methods=["POST"])
 def upload():
@@ -486,6 +560,20 @@ def preview(filename):
         return "Файл не существует", 404
 
     mime_type, _ = mimetypes.guess_type(filename)
+    ext = filename.split('.')[-1].lower() if '.' in filename else "file"
+
+    icon_filename = f"{ext}.png"
+    icon_path = os.path.join("static", "img", icon_filename)
+
+    is_media = mime_type and (mime_type.startswith("image/") or mime_type.startswith("video/"))
+    is_exe = ext == "exe"
+
+    if not is_media and not is_exe:
+        if not os.path.exists(icon_path):
+            link = os.path.join("static", "img", "unknown.png")
+            return send_file(link, mimetype="image/png")
+        else:
+            return send_file(icon_path, mimetype="image/png")
 
     with open(path, "rb") as f:
         encrypted_data = f.read()
@@ -519,7 +607,8 @@ def preview(filename):
                 io.BytesIO(buffer),
                 mimetype="image/jpeg"
             )
-    else:
+
+    if is_exe:
         def get_icon(file_bytes):
             try:
                 pe = pefile.PE(data=file_bytes)
@@ -546,7 +635,6 @@ def preview(filename):
                 return None
             except Exception as e:
                 print(f"Ошибка: ", e)
-
 
         img = get_icon(decrypted_data)
 
@@ -581,14 +669,17 @@ def delete_file(id):
     if not temp:
         return "Файл не существует", 404
 
-    user_dir = os.path.join("user_data", email)
-    path = os.path.join(user_dir, temp.filename)
+    duplicates = File.query.filter_by(user_email=email, filename=temp.filename).all()
 
-    if os.path.exists(path):
-        os.remove(path)
+    if len(duplicates) <= 1:
+        user_dir = os.path.join("user_data", email)
+        path = os.path.join(user_dir, temp.filename)
 
-        db.session.delete(temp)
-        db.session.commit()
+        if os.path.exists(path):
+            os.remove(path)
+
+    db.session.delete(temp)
+    db.session.commit()
 
     if request.headers.get("HX-Request"):
         files_list = getdata(email, folder_id)
@@ -608,10 +699,9 @@ def download_file(id):
     user_dir = os.path.join("user_data", email)
     path= os.path.join(user_dir, temp.filename)
 
-    with open(path, "rb") as f:
-        encrypted_data = f.read()
-
     try:
+        with open(path, "rb") as f:
+            encrypted_data = f.read()
         fernet = Fernet(session["user_key"].encode())
         decrypted_data = fernet.decrypt(encrypted_data)
     except Exception as e:
@@ -633,6 +723,10 @@ def logout():
     response = make_response(redirect("/"))
     response.headers["HX-Push-Url"] = "/"
     return response
+
+
+
+
 @app.route("/check")
 def check():
     return str(session)

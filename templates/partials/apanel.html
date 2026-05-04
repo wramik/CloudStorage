@@ -1,0 +1,28 @@
+<div class="profile-page">
+    <div class="user-card" id="user-card">
+
+        <h2>Управление</h2>
+        <table class="users_table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for u in all_users %}
+    {% include "partials/users_table.html" %}
+            {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<style>
+    .profile-page { padding: 40px; text-align: center; }
+    .user-card { border: 1px solid black; border-radius: 12px; padding: 20px; display: inline-block; }
+</style>

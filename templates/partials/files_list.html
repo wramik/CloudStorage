@@ -1,6 +1,7 @@
 {% set is_visible = current_folder and current_folder != "None" %}
 {% set display_style = "display: block;" if is_visible else "display: none;" %}
 
+
 <button id="back-btn"
         class="return_b"
         hx-swap-oob="true"
@@ -10,15 +11,15 @@
     <span>Вернуться назад</span>
 </button>
 
-
 {% for f in files %}
        {% if f.type == 'folder' %}
               <div class="file-block"
+
                      hx-get="/storage?folder_id={{ f.id }}"
                      hx-target="#dynamic-files"
                      style="cursor: pointer;">
                      <div class="file-icon-container">
-                            <img src="/static/img/folder.svg" alt="folder" class="folder-preview">
+                            <img src="/static/img/folder.svg" alt="folder" class="folder-preview" id="{{ f.id }}">
                      </div>
                      <div class="file-name-wrapper">
                             <span class="file-name">{{ f.name }}</span>
@@ -43,3 +44,4 @@
 {% if not files %}
        <p>There is no files.</p>
 {% endif %}
+<div id="searchbar" hx-swap-oob="innerHTML"> {{ folder_name }}</div>

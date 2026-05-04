@@ -20,7 +20,6 @@
     {% else %}
     <div class="content" id="content">
 
-        <!-- ЛЕВАЯ ЧАСТЬ -->
         <div class="text">
           <h1>Облачное хранилище имени А.А. Потехина</h1>
           <p>
@@ -37,7 +36,6 @@
         </button>
         </div>
 
-        <!-- ПРАВАЯ ЧАСТЬ -->
         <div class="logo"
         hx-get="/index_logo"
         hx-trigger="every 5s"
@@ -53,7 +51,7 @@
 <script>
 function initializeAuthTabs() {
     const selector = document.querySelector(".selector");
-    if (!selector) return;   // если мы не на странице авторизации — ничего не делаем
+    if (!selector) return;
 
     const underline = selector.querySelector(".underline");
     const spans = selector.querySelectorAll("span");
@@ -68,12 +66,10 @@ function initializeAuthTabs() {
 
     moveUnderline(active);
 
-    // Удаляем старые обработчики (на случай повторной инициализации)
     spans.forEach(span => {
-        span.replaceWith(span.cloneNode(true)); // чистим старые listeners
+        span.replaceWith(span.cloneNode(true));
     });
 
-    // Добавляем новые
     const freshSpans = selector.querySelectorAll("span");
     let freshActive = selector.querySelector(".active");
 
@@ -96,7 +92,6 @@ function initializeAuthTabs() {
     });
 }
 
-// Слушаем ВСЕ свапы в #app и запускаем табы, если нужно
 document.body.addEventListener("htmx:afterSwap", function(evt) {
     if (evt.detail.target.id === "app") {
         initializeAuthTabs();
@@ -104,7 +99,6 @@ document.body.addEventListener("htmx:afterSwap", function(evt) {
 });
 
 document.addEventListener("DOMContentLoaded", function() {
-    // Если на странице есть блок авторизации — запускаем табы
     if (document.getElementById('authorization')) {
         initializeAuthTabs();
     }

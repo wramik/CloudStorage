@@ -1,20 +1,25 @@
 <div class="overlay">
+            <button class="close-btn"
+                hx-on:click="document.getElementById('file-preview').innerHTML = ''">
+            &times;
+        </button>
     <div class="card">
 
         <div class="file">
             {% if mimetype.startswith("image/") %}
-                <img src="{{ url_for('preview', filename=file.filename) }}" alt="">
+                <img src="{{ url_for('file', id=file.id) }}" alt="full">
             {% elif mimetype.startswith("video/") %}
-                <video src=""></video>
+                <video controls src="{{ url_for('file', id=file.id) }}"></video>
             {% endif %}
         </div>
 
         <div class="info">
+            <br>
             {{ file.filename }}
             <br>
-            {{ file.filesize }} Bytes
+            {{ file.filesize | filesize}}
             <br>
-            {{ file.uploaded_at }}
+            {{ file.uploaded_at.strftime('%Y-%m-%d') }}
         </div>
 
     </div>

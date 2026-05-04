@@ -1,3 +1,4 @@
+<input type="hidden" name="current_folder_id" value="{{ current_folder }}">
 <div class="files__">
     <div class="files__nav">
         <div id="back-button-container">
@@ -9,7 +10,23 @@
                 <span>Вернуться назад</span>
             </button>
         </div>
-        <div class="searchbar"><span>Главная</span></div>
+        <div class="searchandwhere" id="searchandwhere">
+            <div style="font-size: 1.2rem; justify-content: center; align-content: center; cursor: pointer;">&#128269;</div>
+            <div class="searchbar" id="searchbar"
+                hx-get="/search-form"
+                hx-target="#searchandwhere"
+                hx-swap="outerHTML"
+                hx-trigger="click"
+                style="cursor: pointer;">
+                                        {% if folder_name %}
+                                            {{ folder_name }}
+                                        {% else %}
+                                             <span>Главная</span>
+                                        {% endif %}
+            </div>
+        </div>
+
+
         <div class="upload" id="drop-zone">
             <form class="upload__form"
                   hx-post="/upload"
@@ -17,7 +34,7 @@
                hx-trigger="change from:#file-input"
                hx-target="#dynamic-files">
                 <input type="file" name="files" id="file-input" style="display: none;">
-                <p>+</p>
+                <p>Загрузить файл</p>
             </form>
         </div>
     </div>
@@ -25,8 +42,11 @@
     <div id="dynamic-files" class="files__grid">
         {% include "partials/files_list.html" %}
     </div>
-    <div hx-get="/get_storage"
-        hx-trigger="load, update-storage from:body"></div>
+</div>
+
+
+<div class="modal" id="modal">
+    <div class="rename_modal"></div>
 </div>
 
 <nav class="context-menu">
@@ -44,7 +64,16 @@
         </li>
 
         <li class="context-menu__item type-folders">
-            <span>Переименовать</span>
+            <span hx-post=""
+                  hx-target=".rename_modal"
+                  onclick="open_rename_modal()"
+                  id="rename-btn"
+            >Переименовать</span>
+
+            <span hx-post=""
+                hx-target="#dynamic-files"
+                  hx-trigger="click"
+                id="deletefolder-btn">Удалить</span>
         </li>
 
         <li class="context-menu__item type-storage">
@@ -56,12 +85,7 @@
     </ul>
 </nav>
 
-<!--            TODO: COMPLETE CONTEXT MENU
-                TODO: CONTEXT MENU SHOULD OPEN EVERYWHERE (DONE)
-                TODO: DOWNLOAD (DONE), DELETE (DONE), RENAME-->
-
-<div class="preview-overlay" id="file-preview">
-</div>
+<div class="preview-overlay" id="file-preview"></div>
 
 <script>
     (function (){
@@ -121,6 +145,19 @@
 
                 }else if (clicked_folder){
                     const folderid = clicked_folder.id;
+                    const renameBTN = document.getElementById("rename-btn")
+
+                    const renameurl = "/get_folder_id/" + folderid
+
+                    renameBTN.setAttribute('hx-post', renameurl)
+                    htmx.process(renameBTN);
+
+                    const deletefolderBTN = document.getElementById("deletefolder-btn")
+
+                    const deletefolderurl = "/delete_folder/" + folderid
+                    deletefolderBTN.setAttribute('hx-post', deletefolderurl)
+                    htmx.process(deletefolderBTN);
+
                     showItems('.type-folders');
                     posMenu(e);
                     toggleOn();
@@ -210,4 +247,18 @@
 
         init();
     })()
+
+            function open_rename_modal(){
+            document.getElementById('modal').style.display = "block";
+        }
+
+        function close_rename_modal(){
+            document.getElementById('modal').style.display = "none";
+        }
+
+        document.body.addEventListener('htmx:afterOnLoad', function(evt){
+            if (evt.detail.target.id === 'dynamic-files'){
+                close_rename_modal();
+            }
+        })
 </script>

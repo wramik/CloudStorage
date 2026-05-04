@@ -1,4 +1,3 @@
-
 import uuid
 from datetime import datetime
 from flask_sqlalchemy import SQLAlchemy
@@ -13,6 +12,7 @@ class User(db.Model):
     password = db.Column(db.String(32), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     role = db.Column(db.String(20), default='user')
+
 
 
 class Folder(db.Model):
@@ -36,27 +36,6 @@ class File(db.Model):
     filesize = db.Column(db.Integer)
     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
     folder_id = db.Column(db.String(36), db.ForeignKey('folders.id', ondelete='CASCADE'), nullable=True)
-
-# def init_db(path="users.db"):
-#     conn = sqlite3.connect(path)
-#     cursor = conn.cursor()
-#
-#     cursor.execute("""
-#     CREATE TABLE IF NOT EXISTS news (
-#         id INTEGER PRIMARY KEY AUTOINCREMENT,
-#         title STRING(300) NOT NULL,
-#         text TEXT NOT NULL,
-#         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-#     )
-#     """)
-#
-#     # cursor.execute("""
-#     # INSERT INTO users (email, password, role) VALUES ("admin@mail.ru", "123123", "admin")""")
-#
-#     conn.commit()
-#     conn.close()
-
-
 
 if __name__ == "__main__":
     from flask import Flask

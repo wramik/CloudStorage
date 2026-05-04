@@ -1,0 +1,23 @@
+<tr>
+    <td>{{ u.id }}</td>
+    <td>{{ u.email }}</td>
+    <td>{{ u.role }}</td>
+    <td>
+        <button hx-delete="/delete_user/{{ u.id }}"
+                hx-confirm="Подтвердите действие"
+                hx-target="closest tr"
+                hx-swap="outerHTML swap:1s"
+                class="btn-delete">Удалить</button>
+        {% if u.role == "user" %}
+        <button hx-post="/make_admin/{{ u.id }}"
+                hx-target="closest tr"
+                hx-swap="outerHTML"
+        >Назначить админом</button>
+        {% else %}
+        <button hx-post="/make_user/{{ u.id }}"
+                hx-target="closest tr"
+                hx-swap="outerHTML"
+        >Назначить пользователем</button>
+        {% endif %}
+    </td>
+</tr>

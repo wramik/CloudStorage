@@ -1,18 +1,22 @@
 <div class="profile-page">
-    <h1>Учетная запись</h1>
     <div class="user-card">
-            <p>Email: {{ email }}</p>
+            <p>Email: {{ user.email }}</p>
+            <p>Id: {{ user.id }}</p>
+            <p>Role: {{ user.role }}</p>
     <span hx-post="/logout"
           hx-target="#app"
           hx-swap="outerHTML"
           hx-push-url="/"
             style="cursor: pointer;">Выход</span>
+            <div hx-get="/get_storage"
+        hx-trigger="load, update-storage from:body">
+
+    </div>
     </div>
 
 </div>
 
 <style>
-    /* Стили только для профиля, чтобы не мешали файлам */
     .profile-page { padding: 40px; text-align: center; }
-    .user-card { border: 1px solid #ccc; padding: 20px; display: inline-block; }
+    .user-card { border: 1px solid black; border-radius: 12px; padding: 20px; display: inline-block; }
 </style>
