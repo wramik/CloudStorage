@@ -13,13 +13,13 @@
 
 {% for f in files %}
        {% if f.type == 'folder' %}
-              <div class="file-block"
-
+              <div class="file-block folder-item"
+                     folder-id="{{ f.id }}"
                      hx-get="/storage?folder_id={{ f.id }}"
                      hx-target="#dynamic-files"
                      style="cursor: pointer;">
                      <div class="file-icon-container">
-                            <img src="/static/img/folder.svg" alt="folder" class="folder-preview" id="{{ f.id }}">
+                            <img src="/static/img/folder.png" alt="folder" class="folder-preview" id="{{ f.id }}" draggable="false">
                      </div>
                      <div class="file-name-wrapper">
                             <span class="file-name">{{ f.name }}</span>
@@ -27,12 +27,14 @@
               </div>
        {% else %}
               <div class="file-block"
+                     ondragstart="event.dataTransfer.setData('text/plain', '{{ f.id }}')"
                      hx-get="/file/{{ f.id }}"
                      hx-target="#file-preview"
                      hx-swap="innerHTML"
+                   draggable="true"
                      >
                      <div class="file-icon-container">
-                            <img src="{{ url_for('preview', filename=f.filename) }}" alt="preview" class="file-preview"  id="{{ f.id }}">
+                            <img src="{{ url_for('preview', filename=f.filename) }}" alt="preview" class="file-preview"  id="{{ f.id }}" draggable="false">
                      </div>
                      <div class="file-name-wrapper">
                             <span class="file-name">{{ f.filename }}</span>

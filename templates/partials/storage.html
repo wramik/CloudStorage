@@ -1,4 +1,5 @@
 <input type="hidden" name="current_folder_id" value="{{ current_folder }}">
+
 <div class="files__">
     <div class="files__nav">
         <div id="back-button-container">
@@ -11,21 +12,26 @@
             </button>
         </div>
         <div class="searchandwhere" id="searchandwhere">
-            <div style="font-size: 1.2rem; justify-content: center; align-content: center; cursor: pointer;">&#128269;</div>
+            <div style="font-size: 1.2rem; justify-content: center; align-content: center; cursor: pointer;" onclick="showSearch()">&#128269;</div>
             <div class="searchbar" id="searchbar"
-                hx-get="/search-form"
-                hx-target="#searchandwhere"
-                hx-swap="outerHTML"
-                hx-trigger="click"
-                style="cursor: pointer;">
-                                        {% if folder_name %}
-                                            {{ folder_name }}
-                                        {% else %}
-                                             <span>Главная</span>
-                                        {% endif %}
+                 onclick="showSearch()"
+                 style="cursor: pointer;">
+                    {% if folder_name %}
+                        {{ folder_name }}
+                    {% else %}
+                        <span>Главная</span>
+                    {% endif %}
             </div>
         </div>
 
+        <div class="searchbar1" id="searchbar1" style="display: none;">
+            <input type="text" name="search" class="search__input" placeholder="Введите текст" id="search_input"
+                hx-get="/search" hx-trigger="keyup changed delay:300ms" hx-target="#dynamic-files">
+                    <button class="close-btn"
+                        onclick="closeSearch()">
+                    &times;
+                    </button>
+        </div>
 
         <div class="upload" id="drop-zone">
             <form class="upload__form"
@@ -88,6 +94,25 @@
 <div class="preview-overlay" id="file-preview"></div>
 
 <script>
+
+
+    function showSearch(){
+        document.getElementById("searchandwhere").style.display = 'none';
+        document.getElementById("searchbar1").style.display = 'flex';
+    }
+
+    function closeSearch(){
+        const searchInput = document.getElementById("search_input")
+        if (searchInput){
+            searchInput.value = "";
+            searchInput.dispatchEvent(new Event('keyup', {bubbles: true}))
+        }
+
+        document.getElementById("searchbar1").style.display = 'none';
+
+        document.getElementById("searchandwhere").style.display = 'flex';
+    }
+
     (function (){
         "use strict";
 
@@ -111,7 +136,7 @@
         }
 
         function contextListener(){
-            document.addEventListener( "contextmenu", function (e) {
+            document.addEventListener("contextmenu", function (e) {
 
                 const clicked_file = ClickedElement(e, fileclass);
                 const clicked_folder = ClickedElement(e, folderclass);
@@ -125,7 +150,7 @@
                 if(clicked_file){
 
                     const objectid = clicked_file.id;
-                    console.log(objectid);
+                    // console.log(objectid);
 
                     const deleteBTN =document.getElementById("deletebtn");
                     const deleteURL = "/delete/" + objectid;
@@ -241,7 +266,7 @@
 
             menu.style.left = menuPosX;
             menu.style.top = menuPosY;
-            console.log(menuPos);
+            // console.log(menuPos);
         }
 
 

@@ -34,16 +34,6 @@
 </body>
 <script>
 
-      document.addEventListener('toggle', function (event) {
-    if (event.target.tagName !== 'DETAILS') return;
-
-    const content = event.target.querySelector('.content-list');
-    if (event.target.open) {
-        content.style.animation = 'none';
-        content.offsetHeight;
-        content.style.animation = 'slideDown 0.1s ease-out forwards';
-    }
-}, true);
 document.addEventListener('click', function (e) {
     const zone = e.target.closest('#drop-zone');
     if (zone) {
@@ -52,29 +42,77 @@ document.addEventListener('click', function (e) {
 });
 
 document.addEventListener('dragover', function (e) {
-    const zone = e.target.closest('#drop-zone');
-    if (zone) {
+    const zone = e.target.closest('#dynamic-files');
+    const getback = e.target.closest('#back-btn');
+    if (zone || getback) {
         e.preventDefault();
-        zone.classList.add('dragover');
+
+        const types = e.dataTransfer.types;
+        // console.log(types);
+        if (types && types.includes('Files')){
+            zone.classList.add('dragover');
+        }
     }
 });
 
 document.addEventListener('dragleave', function (e) {
-    const zone = e.target.closest('#drop-zone');
+    const zone = e.target.closest('#dynamic-files');
     if (zone) zone.classList.remove('dragover');
 });
 
 document.addEventListener('drop', function (e) {
-    const zone = e.target.closest('#drop-zone');
-    if (zone) {
-        e.preventDefault();
+    const zone = e.target.closest('#dynamic-files');
+    const getback = e.target.closest('#back-btn');
+    e.preventDefault();
+
+    const fileId = e.dataTransfer.getData("text/plain")
+
+    if (getback && fileId){
+        const urlParams = new URLSearchParams(getback.getAttribute('hx-get').split("?")[1])
+        const type = "outoffolder";
+        const ParentId = urlParams.get('folder_id')
+        htmx.ajax('POST', '/move_file', {
+            values:{
+                move_file_id: fileId,
+                move_folder_id: ParentId,
+                type: type
+            },
+                target: '#dynamic-files', swap: 'innerHTML'
+        });
+        return;
+    }
+
+    if(zone) {
         zone.classList.remove('dragover');
-        const fileInput = document.getElementById('file-input');
-        if (e.dataTransfer.files.length > 0) {
+
+        if (fileId){
+            const folderTarget = e.target.closest(".folder-item")
+            if (folderTarget){
+                const folderTargetId = folderTarget.getAttribute('folder-id');
+                const type = "inthefolder";
+                // console.log(`Перенос файла ${fileId} в папку ${folderTargetId}`)
+                htmx.ajax('POST', '/move_file', {
+                    values:{
+                        move_file_id: fileId,
+                        move_folder_id: folderTargetId,
+                        type: type
+                    },
+                    target: '#dynamic-files',
+                    swap: 'innerHTML'
+                });
+            } else{
+                console.log("Мимо")
+            }
+            return;
+        }
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const fileInput = document.getElementById('file-input');
             fileInput.files = e.dataTransfer.files;
             fileInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
-    }
+    };
+
+
+
 });
 </script>
-</html>

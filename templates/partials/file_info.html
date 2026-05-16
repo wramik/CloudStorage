@@ -1,9 +1,16 @@
-<div class="overlay">
-            <button class="close-btn"
+<div class="overlay" id="overlay">
+    <div class="buttons_fileinfo">
+                    <button class="close-btn"
                 hx-on:click="document.getElementById('file-preview').innerHTML = ''">
             &times;
         </button>
-    <div class="card">
+                <button class="close-btn"
+                hx-on:click="document.getElementById('overlay').classList.toggle('shifted')">
+            свернуть
+        </button>
+    </div>
+
+    <div class="card" id="card">
 
         <div class="file">
             {% if mimetype.startswith("image/") %}

@@ -1,6 +1,10 @@
-<div class="searchbar1">
+<div class="searchbar1" id="searchbar1">
     <input type="text" name="search" class="search__input" placeholder="Введите текст"
     hx-get="/search" hx-trigger="keyup changed delay:300ms" hx-target="#dynamic-files">
+    <button class="close-btn"
+                hx-on:click="document.getElementById('searchbar1').innerHTML = ''">
+            &times;
+        </button>
 </div>
 
 
@@ -15,14 +19,14 @@
     }
 
     .searchbar1{
-  border: 1px solid black;
-  display: flex;
-  border-radius: 12px;
-  width: 50%;
-  height: 1.5em;
-  padding: 0.5em;
-  /*text-align: center;*/
-  align-items: center;
-  justify-content: center;
-}
+          border: 1px solid black;
+          display: flex;
+          border-radius: 12px;
+          width: 50%;
+          height: 1.5em;
+          padding: 0.5em;
+          /*text-align: center;*/
+          align-items: center;
+          justify-content: center;
+    }
 </style>

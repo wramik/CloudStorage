@@ -11,11 +11,14 @@ from werkzeug.utils import secure_filename
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+
+import categories
 from create_db import db, File, Folder, User
 from PIL import Image
 import pefile
 import imageio.v3 as iio
 from sqlalchemy import func
+from categories import FILE_CATEGORIES
 
 
 app = Flask(__name__)
@@ -48,7 +51,28 @@ def getdata(email, folder_id=None):
         } for f in db_files
     ]
 
+    if folder_id == "all":
+        db_files = File.query.filter_by(user_email=email).all()
+        files = [
+            {
+                "id": f.id,
+                "filename": f.filename,
+                "filesize": f.filesize,
+                "ext": f.filename.rsplit(".", 1)[-1].lower() if '.' in f.filename else '',
+                "type": "file"
+            } for f in db_files
+        ]
+        return files + folders
+
     return folders + files
+
+def foldername():
+    folder_id = session.get("current_folder")
+    folder_name = "Главная"
+    if folder_id:
+        folder = Folder.query.get(folder_id)
+        folder_name = folder.name if folder else "Папка"
+    return folder_name
 
 def storage_limit(user):
     limit = 10 * 1024 * 1024 * 1024
@@ -252,16 +276,13 @@ def storage():
     email = session["user"]
     folder_id = request.args.get("folder_id")
 
-    folder_name = "Главная"
     if folder_id == "None" or not folder_id:
         folder_id = None
 
     session["current_folder"] = folder_id
     files_list = getdata(email, folder_id)
 
-    if folder_id:
-        folder = Folder.query.get(folder_id)
-        folder_name = folder.name if folder else "Папка"
+    folder_name = foldername()
 
     target = request.headers.get("HX-target")
     if request.headers.get("HX-Request"):
@@ -317,14 +338,6 @@ def file(id):
 
     return send_file(io.BytesIO(decrypted_data), mimetype=mime_type)
 
-
-@app.route("/search-form")
-def search_form():
-    if "user" not in session:
-        return redirect("/")
-
-    return render_template("partials/search_row.html")
-
 @app.route("/search")
 def search():
     if "user" not in session:
@@ -334,7 +347,7 @@ def search():
 
     query = request.args.get("search", "").lower()
 
-    all_items = getdata(email)
+    all_items = getdata(email, "all")
 
     if query:
         filtered_files = [
@@ -344,7 +357,9 @@ def search():
     else:
         filtered_files = all_items
 
-    return render_template("partials/files_list.html", files=filtered_files)
+    folder_name = foldername()
+
+    return render_template("partials/files_list.html", files=filtered_files, folder_name=folder_name)
 
 @app.route("/create_folder", methods=["POST"])
 def create_folder():
@@ -360,8 +375,9 @@ def create_folder():
     db.session.commit()
 
     files_list = getdata(email, parent_id)
+    folder_name = foldername()
 
-    return render_template("partials/files_list.html", files=files_list, current_folder=parent_id)
+    return render_template("partials/files_list.html", files=files_list, current_folder=parent_id, folder_name=folder_name)
 
 @app.route("/delete_folder/<id>", methods=["POST"])
 def delete_folder(id):
@@ -383,8 +399,9 @@ def delete_folder(id):
     db.session.commit()
 
     files_list = getdata(email, parent_id)
+    folder_name = foldername()
 
-    return render_template("partials/files_list.html", files=files_list, current_folder=parent_id)
+    return render_template("partials/files_list.html", files=files_list, current_folder=parent_id, folder_name=folder_name)
 
 
 
@@ -415,10 +432,45 @@ def rename_folder(id):
 
     return render_template("partials/files_list.html", files=files_list, current_folder=parent_id)
 
+@app.route("/move_file", methods=["POST"])
+def move_file():
+    file_id = request.form.get("move_file_id")
+    folder_id = request.form.get("move_folder_id")
+    type = request.form.get("type")
+    email = session["user"]
+
+    if type == "inthefolder":
+        file_to_move = File.query.filter_by(id=file_id, user_email=email).first()
+        if not file_to_move:
+            return "Error", 404
+
+        if folder_id != "None" and folder_id:
+            file_to_move.folder_id = folder_id
+        else:
+            file_to_move.folder_id = None
+    elif type == "outoffolder":
+        file_to_move = File.query.filter_by(id=file_id, user_email=email).first()
+        if not file_to_move:
+            return "Error", 404
+
+        if folder_id:
+            folder_id_obj = Folder.query.filter_by(id=folder_id, user_email=email).first()
+            file_to_move.folder_id = folder_id_obj.parent_id
+
+    db.session.commit()
+
+    current_folder = session.get("current_folder")
+    folder_name = foldername()
+    files_list = getdata(email, current_folder)
+
+    return render_template("partials/files_list.html", files=files_list, current_folder=current_folder, folder_name=folder_name)
+
+
 
 @app.route("/go_back")
 def go_back():
     folder_id = request.args.get("folder_id")
+
 
     if folder_id:
         folder = Folder.query.get(folder_id)
@@ -470,7 +522,6 @@ def admin_panel():
         return render_template("partials/apanel.html", user=user, all_users=all_users)
 
     return render_template("index.html", user=user, view="apanel", all_users=all_users)
-
 
 
 @app.route("/make_admin/<id>", methods=["POST"])
@@ -542,8 +593,9 @@ def upload():
         db.session.commit()
 
         files_list = getdata(email, folder_id)
+        folder_name = foldername()
 
-        return render_template("partials/files_list.html", email=email, files=files_list, current_folder=folder_id)
+        return render_template("partials/files_list.html", email=email, files=files_list, current_folder=folder_id, folder_name=folder_name)
 
     return "Error", 400
 @app.route("/preview/<filename>")
@@ -552,7 +604,6 @@ def preview(filename):
         return redirect("/")
 
     email = session["user"]
-    filename = filename
     user_dir = os.path.join("user_data", email)
 
     path = os.path.join(user_dir, filename)
@@ -562,7 +613,10 @@ def preview(filename):
     mime_type, _ = mimetypes.guess_type(filename)
     ext = filename.split('.')[-1].lower() if '.' in filename else "file"
 
-    icon_filename = f"{ext}.png"
+
+    categorie = FILE_CATEGORIES.get(ext, ext)
+
+    icon_filename = f"{categorie}.png"
     icon_path = os.path.join("static", "img", icon_filename)
 
     is_media = mime_type and (mime_type.startswith("image/") or mime_type.startswith("video/"))
@@ -681,10 +735,12 @@ def delete_file(id):
     db.session.delete(temp)
     db.session.commit()
 
+    folder_name = foldername()
+
     if request.headers.get("HX-Request"):
         files_list = getdata(email, folder_id)
-        return render_template("partials/files_list.html", files=files_list, current_folder=folder_id)
-
+        return render_template("partials/files_list.html", files=files_list, current_folder=folder_id, folder_name=folder_name)
+    # TODO: ADD FOLDER NAME RETURN
     return "В доступе отказано", 400
 
 
@@ -723,9 +779,6 @@ def logout():
     response = make_response(redirect("/"))
     response.headers["HX-Push-Url"] = "/"
     return response
-
-
-
 
 @app.route("/check")
 def check():
