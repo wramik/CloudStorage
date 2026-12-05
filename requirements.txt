@@ -4,3 +4,6 @@ Werkzeug==3.1.0
 flask-sqlalchemy
 cryptography
 pillow
+opencv-python-headless
+pefile
+imageio
